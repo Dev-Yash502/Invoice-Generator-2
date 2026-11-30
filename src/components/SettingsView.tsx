@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Sun, Moon, Database, Download, Upload, Trash2, FileCheck, AlertTriangle, Building2, Check, FileSpreadsheet, Edit3, Save, ShieldCheck, X } from 'lucide-react';
+import { Sun, Moon, Database, Download, Upload, Trash2, FileCheck, AlertTriangle, Building2, Check, FileSpreadsheet, Edit3, Save, ShieldCheck, X, Camera } from 'lucide-react';
 import { Invoice, Workspace } from '../types';
 import { downloadInvoicesBackup, restoreInvoicesBackup, exportInvoicesToExcel } from '../data/defaultData';
 
@@ -29,6 +29,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateWorkspace,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
   const activeWs = workspaces[activeWorkspaceKey] || Object.values(workspaces)[0];
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<Workspace>(activeWs);
@@ -36,6 +37,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useEffect(() => {
     if (activeWs) setEditForm(activeWs);
   }, [activeWorkspaceKey, workspaces]);
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxSize = 256;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > maxSize) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          }
+        } else {
+          if (height > maxSize) {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          setEditForm(prev => ({ ...prev, logoUrl: canvas.toDataURL('image/jpeg', 0.88) }));
+        }
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,6 +175,45 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {isEditing ? (
           <form onSubmit={handleSaveProfile} className="flex flex-col gap-3 pt-2 text-xs">
+            {/* Logo / Profile Picture in Settings Form */}
+            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-neutral-100/70 dark:bg-black/30 border border-neutral-200 dark:border-white/10">
+              <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-white/15 flex items-center justify-center shrink-0">
+                {editForm.logoUrl ? (
+                  <img src={editForm.logoUrl} alt="Logo" className="w-full h-full object-cover" />
+                ) : (
+                  <Building2 className="w-5 h-5 text-neutral-400" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-neutral-900 dark:text-white text-xs">Business Logo / Picture</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <input
+                    type="file"
+                    ref={logoFileInputRef}
+                    onChange={handleLogoUpload}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => logoFileInputRef.current?.click()}
+                    className="px-2 py-0.5 rounded-md bg-neutral-200 dark:bg-white/10 text-[11px] font-medium text-neutral-800 dark:text-white cursor-pointer"
+                  >
+                    {editForm.logoUrl ? 'Change' : 'Upload'}
+                  </button>
+                  {editForm.logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setEditForm(prev => ({ ...prev, logoUrl: undefined }))}
+                      className="text-[11px] text-red-500 font-medium cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div>
               <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">Company / Business Name *</label>
               <input

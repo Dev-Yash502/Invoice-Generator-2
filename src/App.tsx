@@ -9,6 +9,7 @@ import { DEFAULT_WORKSPACES, getInvoiceAmountPaid, getInvoicePaymentStatus, getI
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
 import { DashboardView } from './components/DashboardView';
+import { SetupModal } from './components/SetupModal';
 import { Toast } from './components/Toast';
 import { Seo } from './site/Seo';
 
@@ -177,6 +178,26 @@ export default function App() {
   // Modals & Feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
+
+  // First-time business profile setup modal (opens automatically on first visit)
+  const [isSetupOpen, setIsSetupOpen] = useState<boolean>(() => {
+    return !localStorage.getItem('qb_setup_completed');
+  });
+
+  const handleSaveInitialSetup = (updated: Workspace) => {
+    setWorkspaces(prev => ({
+      ...prev,
+      [updated.key]: updated,
+    }));
+    localStorage.setItem('qb_setup_completed', 'true');
+    setIsSetupOpen(false);
+    showToast(`Welcome! ${updated.name} profile is ready`);
+  };
+
+  const handleCloseSetup = () => {
+    localStorage.setItem('qb_setup_completed', 'true');
+    setIsSetupOpen(false);
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -386,6 +407,16 @@ export default function App() {
           )}
         </Suspense>
       </main>
+
+      {/* First-time User Onboarding / Business Profile Setup Modal */}
+      {activeWs && (
+        <SetupModal
+          isOpen={isSetupOpen}
+          onClose={handleCloseSetup}
+          onSave={handleSaveInitialSetup}
+          initialWorkspace={activeWs}
+        />
+      )}
 
       {/* Payment Clearance Slip (Receipt Modal) — lazy loaded */}
       <Suspense fallback={null}>
