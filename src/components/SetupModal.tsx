@@ -107,8 +107,8 @@ export const SetupModal: React.FC<SetupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
-      <div className="w-full max-w-md my-auto rounded-3xl bg-white dark:bg-[#111624] border border-neutral-200 dark:border-white/10 p-6 shadow-2xl flex flex-col gap-4 text-neutral-900 dark:text-white">
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+      <div className="w-full max-w-md m-auto rounded-3xl bg-white dark:bg-[#111624] border border-neutral-200 dark:border-white/10 p-6 shadow-2xl flex flex-col gap-4 text-neutral-900 dark:text-white animate-fadeIn">
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">

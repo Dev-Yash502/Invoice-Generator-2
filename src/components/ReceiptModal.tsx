@@ -31,8 +31,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     : `REC-${invoice.id}`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#111624] border border-neutral-200 dark:border-white/10 p-5 shadow-2xl flex flex-col gap-3">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div className="w-full max-w-sm m-auto rounded-2xl bg-white dark:bg-[#111624] border border-neutral-200 dark:border-white/10 p-5 shadow-2xl flex flex-col gap-3">
         {/* Modal Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-teal-600 dark:text-emerald-400">

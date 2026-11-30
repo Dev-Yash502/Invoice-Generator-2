@@ -45,10 +45,10 @@
 .pulse-cta-light { animation: glowPulseLight 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
 .pulse-cta-dark { animation: glowPulseDark 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
 
-/* Bug #5 fix: fadeIn keyframe for Toast animation */
+/* Standard fadeIn keyframe */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(-6px); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 .animate-fadeIn { animation: fadeIn 0.2s ease-out both; }
 
