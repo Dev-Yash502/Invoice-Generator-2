@@ -1,29 +1,21 @@
 import { Workspace, Invoice } from '../types';
 import * as XLSX from 'xlsx-js-style';
 
-export const FIXED_WORKSPACES: Record<string, Workspace> = {
-  zen: {
-    key: 'zen', name: 'Zen Webs Studio', initial: 'Z', tagline: 'Video Editing Agency',
-    agencyType: 'Video Editing Agency', website: 'zenwebs.studio', email: 'contact@zenwebs.studio',
-    upi: 'zenwebs@upi', icon: 'laptop_mac', logoUrl: '/logos/zen-avatar.jpeg',
-  },
-  'pearlio-col': {
-    key: 'pearlio-col', name: 'Pearlio Collections', initial: 'P', tagline: 'Artisan Decor & Home Lifestyle',
-    agencyType: 'Direct-to-Consumer Online Store', website: 'pearlio.store', email: 'hello@pearlio.store',
-    upi: 'pearlio@icici', icon: 'storefront', logoUrl: '/logos/pearlio-collections-avatar.jpeg',
-  },
-  pearlio: {
-    key: 'pearlio', name: 'Pearlio', initial: 'P', tagline: 'Multi-service Agency',
-    agencyType: 'PDF Editing, Website Design & Video Editing', website: '', email: 'contact.pearlio@gmail.com',
-    upi: 'yashashviraj@naviaxis', icon: 'all_inclusive', logoUrl: '/logos/pearlio.png',
+export const DEFAULT_WORKSPACES: Record<string, Workspace> = {
+  default: {
+    key: 'default',
+    name: 'My Business',
+    initial: 'M',
+    tagline: 'Professional Services & Invoicing',
+    agencyType: 'Business / Freelance Agency',
+    website: 'https://example.com',
+    email: 'contact@example.com',
+    upi: 'business@upi',
+    icon: 'briefcase',
   },
 };
 
-export const ZEN_VIDEO_PACKAGES = [
-  { name: 'Standard', price: 599 },
-  { name: 'Premium', price: 999 },
-  { name: 'Advance', price: 1599 },
-] as const;
+export const FIXED_WORKSPACES = DEFAULT_WORKSPACES;
 
 export function formatINR(val: number): string {
   const rounded = Math.round(val);

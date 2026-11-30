@@ -26,7 +26,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   // Format receipt reference from invoice ID for all workspaces
   const receiptId = invoice.id.startsWith('REC-')
     ? invoice.id
-    : invoice.id.replace(/^(INV|PC|PRL)-/, 'REC-');
+    : invoice.id.includes('-')
+    ? invoice.id.replace(/^[A-Za-z0-9]+-/, 'REC-')
+    : `REC-${invoice.id}`;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">

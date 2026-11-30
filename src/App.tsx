@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Workspace, Invoice, ClientPreset } from './types';
-import { FIXED_WORKSPACES, getInvoiceAmountPaid, getInvoicePaymentStatus, getInvoiceTotal, downloadInvoicesBackup } from './data/defaultData';
+import { DEFAULT_WORKSPACES, getInvoiceAmountPaid, getInvoicePaymentStatus, getInvoiceTotal, downloadInvoicesBackup } from './data/defaultData';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
 import { DashboardView } from './components/DashboardView';
@@ -24,7 +24,6 @@ const ViewLoader = () => (
     <div className="w-8 h-8 rounded-full border-[3px] border-[#635bff]/30 border-t-[#635bff] dark:border-[#00f0ff]/30 dark:border-t-[#00f0ff] animate-spin" />
   </div>
 );
-import { isSupabaseConfigured, fetchInvoices, upsertInvoice, updateInvoicePayment } from './lib/supabase';
 
 export default function App() {
   // Theme state
@@ -46,31 +45,73 @@ export default function App() {
 
   const toggleTheme = () => setIsDark(prev => !prev);
 
-  // View navigation state
-  const [currentView, setCurrentView] = useState<'dashboard' | 'editor' | 'preview' | 'settings'>('dashboard');
+  // View navigation state — persists across refresh
+  const [currentView, setCurrentView] = useState<'dashboard' | 'editor' | 'preview' | 'settings'>(() => {
+    if (window.history.state && window.history.state.view) {
+      return window.history.state.view;
+    }
+    const saved = localStorage.getItem('qb_current_view');
+    if (saved === 'editor' || saved === 'preview' || saved === 'settings') {
+      return saved;
+    }
+    return 'dashboard';
+  });
 
-  // Workspaces state
-  const workspaces = FIXED_WORKSPACES;
+  useEffect(() => {
+    localStorage.setItem('qb_current_view', currentView);
+  }, [currentView]);
+
+  // Workspaces state — isolated per user in localStorage
+  const [workspaces, setWorkspaces] = useState<Record<string, Workspace>>(() => {
+    const saved = localStorage.getItem('qb_workspaces');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+          if (!parsed.zen && !parsed.pearlio && !parsed['pearlio-col']) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+    }
+    return DEFAULT_WORKSPACES;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('qb_workspaces', JSON.stringify(workspaces));
+  }, [workspaces]);
 
   const [activeWorkspaceKey, setActiveWorkspaceKey] = useState<string>(() => {
     const saved = localStorage.getItem('qb_active_ws');
-    return saved && workspaces[saved] ? saved : 'pearlio';
+    if (saved && saved !== 'zen' && saved !== 'pearlio' && saved !== 'pearlio-col' && workspaces[saved]) {
+      return saved;
+    }
+    return Object.keys(workspaces)[0] || 'default';
   });
 
   useEffect(() => {
     localStorage.setItem('qb_active_ws', activeWorkspaceKey);
   }, [activeWorkspaceKey]);
 
-  // Invoices state
+  // Clean legacy workspace references
+  useEffect(() => {
+    const savedWs = localStorage.getItem('qb_active_ws');
+    if (savedWs === 'zen' || savedWs === 'pearlio' || savedWs === 'pearlio-col') {
+      localStorage.setItem('qb_active_ws', 'default');
+      setActiveWorkspaceKey('default');
+    }
+  }, []);
+
+  // Invoices state — 100% private to this browser/device
   const [invoices, setInvoices] = useState<Invoice[]>(() => {
     const saved = localStorage.getItem('qb_invoices');
     if (saved) {
       try {
-        const demoIds = new Set(['#INV-2024-001','#INV-2024-002','#INV-2024-003','#INV-2024-004','#PC-2024-108','#PC-2024-109','#PC-2024-110','#PRL-089','#PRL-090']);
-        return (JSON.parse(saved) as Invoice[]).filter(invoice => !demoIds.has(invoice.id));
-      } catch (e) {
-        // fallback
-      }
+        const list = JSON.parse(saved) as Invoice[];
+        if (Array.isArray(list)) {
+          return list.filter(inv => inv.workspaceKey !== 'zen' && inv.workspaceKey !== 'pearlio' && inv.workspaceKey !== 'pearlio-col');
+        }
+      } catch (e) {}
     }
     return [];
   });
@@ -79,31 +120,13 @@ export default function App() {
     localStorage.setItem('qb_invoices', JSON.stringify(invoices));
   }, [invoices]);
 
-  // Sync from Supabase Cloud on mount
-  useEffect(() => {
-    if (isSupabaseConfigured) {
-      fetchInvoices().then((cloudInvoices) => {
-        if (cloudInvoices) {
-          setInvoices((local) => {
-            // Merge cloud and local invoices, avoiding duplicates by id
-            const map = new Map<string, Invoice>();
-            local.forEach((inv) => map.set(inv.id, inv));
-            cloudInvoices.forEach((inv) => map.set(inv.id, inv));
-            return Array.from(map.values());
-          });
-        }
-      });
-    }
-  }, []);
-
-  // Active working invoice
-  const issueInvoiceNumber = (wsKey: string): string => {
+  // Issue unique invoice numbers
+  const issueInvoiceNumber = (_wsKey: string): string => {
     const year = new Date().getFullYear();
-    const prefix = wsKey === 'zen' ? 'ZEN' : wsKey === 'pearlio-col' ? 'PC' : 'PRL';
-    const storageKey = `qb_invoice_seq_${wsKey}_${year}`;
+    const prefix = 'INV';
+    const storageKey = `qb_invoice_seq_${year}`;
     const pattern = new RegExp(`^${prefix}-${year}-(\\d+)$`);
     const highestExisting = invoices
-      .filter(invoice => invoice.workspaceKey === wsKey)
       .reduce((highest, invoice) => Math.max(highest, Number(invoice.id.match(pattern)?.[1] || 0)), 0);
     const sequence = Math.max(Number(localStorage.getItem(storageKey)) || 1, highestExisting + 1);
     localStorage.setItem(storageKey, String(sequence + 1));
@@ -116,7 +139,7 @@ export default function App() {
     dueDate.setDate(today.getDate() + 7);
 
     return {
-      id,
+      id: id || issueInvoiceNumber(wsKey),
       issueDate: today.toISOString().split('T')[0],
       dueDate: dueDate.toISOString().split('T')[0],
       clientName: '',
@@ -133,9 +156,23 @@ export default function App() {
     };
   };
 
-  const [workingInvoice, setWorkingInvoice] = useState<Invoice>(() =>
-    createNewInvoiceDraft(activeWorkspaceKey)
-  );
+  // Active working invoice — auto-saves so data NEVER becomes blank on refresh!
+  const [workingInvoice, setWorkingInvoice] = useState<Invoice>(() => {
+    const savedDraft = localStorage.getItem('qb_working_draft');
+    if (savedDraft) {
+      try {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed && parsed.id && Array.isArray(parsed.items)) {
+          return parsed;
+        }
+      } catch (e) {}
+    }
+    return createNewInvoiceDraft(activeWorkspaceKey);
+  });
+
+  useEffect(() => {
+    localStorage.setItem('qb_working_draft', JSON.stringify(workingInvoice));
+  }, [workingInvoice]);
 
   // Modals & Feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -154,14 +191,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Sync browser back/forward buttons (prevents exiting to browser home)
+  // Sync browser back/forward buttons
   useEffect(() => {
     if (!window.history.state || !window.history.state.view) {
-      window.history.replaceState({ view: 'dashboard' }, '');
+      window.history.replaceState({ view: currentView }, '');
     }
 
     const handlePopState = (event: PopStateEvent) => {
-      // If modal was open, back should close modal first
       if (isReceiptOpen) {
         setIsReceiptOpen(false);
         return;
@@ -173,7 +209,7 @@ export default function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [isReceiptOpen]);
+  }, [isReceiptOpen, currentView]);
 
   // Navigation handlers
   const handleBack = () => {
@@ -181,7 +217,6 @@ export default function App() {
       setIsReceiptOpen(false);
       return;
     }
-    // If there is in-app history, use browser history back
     if (window.history.state && window.history.state.view && window.history.state.view !== 'dashboard') {
       window.history.back();
     } else {
@@ -201,11 +236,13 @@ export default function App() {
   const handleStartNewInvoice = () => {
     const draft = createNewInvoiceDraft(activeWorkspaceKey, issueInvoiceNumber(activeWorkspaceKey));
     setWorkingInvoice(draft);
+    localStorage.setItem('qb_working_draft', JSON.stringify(draft));
     navigateTo('editor');
   };
 
   const handlePreviewInvoice = (inv: Invoice) => {
     setWorkingInvoice(inv);
+    localStorage.setItem('qb_working_draft', JSON.stringify(inv));
     if (inv.workspaceKey && workspaces[inv.workspaceKey]) {
       setActiveWorkspaceKey(inv.workspaceKey);
     }
@@ -217,6 +254,7 @@ export default function App() {
     const amountPaid = getInvoiceAmountPaid(workingInvoice, total);
     const savedInvoice = { ...workingInvoice, amountPaid, status: getInvoicePaymentStatus(amountPaid, total) };
     setWorkingInvoice(savedInvoice);
+    localStorage.setItem('qb_working_draft', JSON.stringify(savedInvoice));
     // Save or update in invoice collection
     setInvoices(prev => {
       const idx = prev.findIndex(i => i.id === savedInvoice.id && i.workspaceKey === savedInvoice.workspaceKey);
@@ -229,10 +267,7 @@ export default function App() {
       }
     });
     navigateTo('preview');
-    showToast('Invoice prepared for export');
-    if (isSupabaseConfigured) {
-      upsertInvoice(savedInvoice);
-    }
+    showToast('Invoice saved & ready for preview');
   };
 
   const handleUpdateInvoicePayment = (invId: string, amountPaid: number) => {
@@ -241,20 +276,8 @@ export default function App() {
       const total = getInvoiceTotal(inv);
       const validAmount = Math.min(total, Math.max(0, amountPaid));
       const status = getInvoicePaymentStatus(validAmount, total);
-      if (isSupabaseConfigured) {
-        updateInvoicePayment(invId, validAmount, status);
-      }
       return { ...inv, amountPaid: validAmount, status };
     }));
-  };
-
-  const handleDownloadBackup = () => {
-    if (invoices.length === 0) {
-      showToast('No invoices to backup!');
-      return;
-    }
-    downloadInvoicesBackup(invoices);
-    showToast(`Backup downloaded (${invoices.length} invoices)`);
   };
 
   const handleRestoreInvoices = (restored: Invoice[]) => {
@@ -264,6 +287,17 @@ export default function App() {
   const handleClearAllInvoices = () => {
     setInvoices([]);
     localStorage.removeItem('qb_invoices');
+    localStorage.removeItem('qb_working_draft');
+    const freshDraft = createNewInvoiceDraft(activeWorkspaceKey);
+    setWorkingInvoice(freshDraft);
+    localStorage.setItem('qb_working_draft', JSON.stringify(freshDraft));
+  };
+
+  const handleUpdateWorkspace = (updated: Workspace) => {
+    setWorkspaces(prev => ({
+      ...prev,
+      [updated.key]: updated,
+    }));
   };
 
   const activeWs = workspaces[activeWorkspaceKey] || Object.values(workspaces)[0];
@@ -347,6 +381,7 @@ export default function App() {
               workspaces={workspaces}
               activeWorkspaceKey={activeWorkspaceKey}
               onSelectWorkspace={setActiveWorkspaceKey}
+              onUpdateWorkspace={handleUpdateWorkspace}
             />
           )}
         </Suspense>

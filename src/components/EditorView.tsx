@@ -14,7 +14,7 @@ import {
   Building2
 } from 'lucide-react';
 import { Invoice, LineItem, ClientPreset } from '../types';
-import { FIXED_WORKSPACES, formatINR, getInvoiceAmountPaid, getInvoicePaymentStatus, ZEN_VIDEO_PACKAGES } from '../data/defaultData';
+import { FIXED_WORKSPACES, formatINR, getInvoiceAmountPaid, getInvoicePaymentStatus } from '../data/defaultData';
 
 interface EditorViewProps {
   activeWorkspaceKey: string;
@@ -86,13 +86,6 @@ export const EditorView: React.FC<EditorViewProps> = ({
     if (invoice.items.length <= 1) return;
     const newItems = invoice.items.filter((_, i) => i !== index);
     onUpdateInvoice({ ...invoice, items: newItems });
-  };
-
-  const handleSelectZenPackage = (pkg: typeof ZEN_VIDEO_PACKAGES[number]) => {
-    onUpdateInvoice({
-      ...invoice,
-      items: [{ id: invoice.items[0]?.id || Date.now().toString(), desc: pkg.name, notes: '', qty: 1, rate: pkg.price }],
-    });
   };
 
   return (
@@ -283,27 +276,6 @@ export const EditorView: React.FC<EditorViewProps> = ({
 
       {/* 4. Items Section */}
       <section className="mb-3.5">
-        {activeWs.key === 'zen' && (
-          <div className="mb-3 rounded-2xl bg-white/80 dark:bg-white/[0.04] border border-neutral-200/70 dark:border-white/[0.08] p-3.5">
-            <h3 className="font-headline font-bold text-sm text-neutral-900 dark:text-white mb-2">Video Editing Packages</h3>
-            <div className="grid grid-cols-3 gap-2">
-              {ZEN_VIDEO_PACKAGES.map(pkg => {
-                const selected = invoice.items.length === 1 && invoice.items[0].desc === pkg.name && invoice.items[0].rate === pkg.price;
-                return (
-                  <button
-                    key={pkg.name}
-                    type="button"
-                    onClick={() => handleSelectZenPackage(pkg)}
-                    className={`rounded-xl border px-2 py-2 text-left transition-colors ${selected ? 'border-[#635bff] dark:border-[#00f0ff] bg-[#635bff]/10 dark:bg-[#00f0ff]/10' : 'border-neutral-200 dark:border-white/10'}`}
-                  >
-                    <span className="block text-xs font-semibold text-neutral-900 dark:text-white">{pkg.name}</span>
-                    <span className="block font-mono text-xs text-[#635bff] dark:text-[#00f0ff]">{formatINR(pkg.price)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
         <div className="flex items-center justify-between mb-2.5 px-1">
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-[#635bff] dark:text-[#00f0ff]" />

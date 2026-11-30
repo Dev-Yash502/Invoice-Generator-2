@@ -1,8 +1,7 @@
-import React, { useRef } from 'react';
-import { Sun, Moon, Database, Download, Upload, Trash2, FileCheck, AlertTriangle, Cloud, CloudOff, Building2, Check, FileSpreadsheet } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { Sun, Moon, Database, Download, Upload, Trash2, FileCheck, AlertTriangle, Building2, Check, FileSpreadsheet, Edit3, Save, ShieldCheck, X } from 'lucide-react';
 import { Invoice, Workspace } from '../types';
 import { downloadInvoicesBackup, restoreInvoicesBackup, exportInvoicesToExcel } from '../data/defaultData';
-import { isSupabaseConfigured } from '../lib/supabase';
 
 interface SettingsViewProps {
   isDark: boolean;
@@ -14,6 +13,7 @@ interface SettingsViewProps {
   workspaces: Record<string, Workspace>;
   activeWorkspaceKey: string;
   onSelectWorkspace: (key: string) => void;
+  onUpdateWorkspace?: (workspace: Workspace) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -26,8 +26,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   workspaces,
   activeWorkspaceKey,
   onSelectWorkspace,
+  onUpdateWorkspace,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const activeWs = workspaces[activeWorkspaceKey] || Object.values(workspaces)[0];
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState<Workspace>(activeWs);
+
+  useEffect(() => {
+    if (activeWs) setEditForm(activeWs);
+  }, [activeWorkspaceKey, workspaces]);
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editForm.name.trim()) {
+      onShowToast('Business name cannot be empty');
+      return;
+    }
+    const updated: Workspace = {
+      ...editForm,
+      initial: editForm.name.trim().charAt(0).toUpperCase() || 'B',
+    };
+    if (onUpdateWorkspace) {
+      onUpdateWorkspace(updated);
+    }
+    setIsEditing(false);
+    onShowToast('Business profile updated & saved!');
+  };
 
   const handleDownload = () => {
     if (invoices.length === 0) {
@@ -85,7 +110,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="flex flex-col w-full pb-8 pt-2 space-y-3.5">
-      {/* 1. Business Profile Switching Card */}
+      {/* 1. Business Profile Card */}
       <div className="bg-white/80 dark:bg-white/[0.04] border border-neutral-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm backdrop-blur-xl">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -94,74 +119,167 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <div>
               <h3 className="font-headline font-bold text-base text-neutral-900 dark:text-white">
-                Business Profiles
+                Business Profile
               </h3>
               <p className="text-[11px] text-neutral-500 font-mono">
-                Select your active entity for invoices
+                Your business details for printed invoices
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setIsEditing(!isEditing)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-white/10 dark:hover:bg-white/15 text-neutral-800 dark:text-white text-xs font-semibold active:scale-95 transition-all cursor-pointer"
+          >
+            {isEditing ? <X className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
+            <span>{isEditing ? 'Cancel' : 'Edit Profile'}</span>
+          </button>
         </div>
 
-        <div className="flex flex-col gap-2">
-          {Object.values(workspaces).map((ws) => {
-            const isSelected = ws.key === activeWorkspaceKey;
-            return (
-              <button
-                key={ws.key}
-                type="button"
-                onClick={() => {
-                  onSelectWorkspace(ws.key);
-                  onShowToast(`Switched to ${ws.name}`);
-                }}
-                className={`flex items-center justify-between p-3 rounded-xl border transition-all text-left cursor-pointer active:scale-[0.99] ${
-                  isSelected
-                    ? 'bg-[#635bff]/10 border-[#635bff]/50 dark:bg-[#00f0ff]/10 dark:border-[#00f0ff]/50 shadow-sm'
-                    : 'bg-neutral-50/70 hover:bg-neutral-100 dark:bg-black/20 dark:hover:bg-white/5 border-neutral-200/80 dark:border-white/10'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center bg-white dark:bg-neutral-800 border border-black/5 dark:border-white/10 p-0.5">
-                    {ws.logoUrl ? (
-                      <img src={ws.logoUrl} alt={ws.name} className="w-full h-full object-contain" />
-                    ) : (
-                      <span className="font-bold text-sm text-[#635bff] dark:text-[#00f0ff]">{ws.initial}</span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-headline font-semibold text-sm text-neutral-900 dark:text-white truncate">
-                      {ws.name}
-                    </p>
-                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate font-mono">
-                      {ws.website || ws.email}
-                    </p>
-                  </div>
-                </div>
+        {isEditing ? (
+          <form onSubmit={handleSaveProfile} className="flex flex-col gap-3 pt-2 text-xs">
+            <div>
+              <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">Company / Business Name *</label>
+              <input
+                type="text"
+                required
+                value={editForm.name}
+                onChange={e => setEditForm({ ...editForm, name: e.target.value })}
+                placeholder="e.g. Acme Corporation"
+                className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">Business Tagline / Subtitle</label>
+                <input
+                  type="text"
+                  value={editForm.tagline}
+                  onChange={e => setEditForm({ ...editForm, tagline: e.target.value })}
+                  placeholder="e.g. Design & Consulting"
+                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                />
+              </div>
+              <div>
+                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">Business Type</label>
+                <input
+                  type="text"
+                  value={editForm.agencyType}
+                  onChange={e => setEditForm({ ...editForm, agencyType: e.target.value })}
+                  placeholder="e.g. Digital Agency"
+                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">Business Email</label>
+                <input
+                  type="email"
+                  value={editForm.email}
+                  onChange={e => setEditForm({ ...editForm, email: e.target.value })}
+                  placeholder="e.g. billing@company.com"
+                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                />
+              </div>
+              <div>
+                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">Website / Phone</label>
+                <input
+                  type="text"
+                  value={editForm.website}
+                  onChange={e => setEditForm({ ...editForm, website: e.target.value })}
+                  placeholder="e.g. https://mybiz.com"
+                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">UPI ID (for payments & QR)</label>
+                <input
+                  type="text"
+                  value={editForm.upi}
+                  onChange={e => setEditForm({ ...editForm, upi: e.target.value })}
+                  placeholder="e.g. yourname@upi"
+                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                />
+              </div>
+              <div>
+                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">GSTIN (Optional)</label>
+                <input
+                  type="text"
+                  value={editForm.gstin || ''}
+                  onChange={e => setEditForm({ ...editForm, gstin: e.target.value })}
+                  placeholder="e.g. 07AAAAA0000A1Z5"
+                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                />
+              </div>
+            </div>
 
-                {isSelected ? (
-                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#635bff] dark:bg-[#00f0ff] text-white dark:text-[#002022] font-mono text-[10px] font-bold">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Active</span>
-                  </div>
+            <button
+              type="submit"
+              className="mt-2 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#635bff] hover:bg-[#493ee5] dark:bg-[#00f0ff] dark:hover:bg-[#00d0df] text-white dark:text-[#002022] font-semibold text-xs transition-all active:scale-98 shadow-sm cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>Save Business Details</span>
+            </button>
+          </form>
+        ) : (
+          <div className="flex items-center justify-between p-3 rounded-xl bg-neutral-50/70 dark:bg-black/20 border border-neutral-200/80 dark:border-white/10">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center bg-white dark:bg-neutral-800 border border-black/5 dark:border-white/10 p-0.5">
+                {activeWs?.logoUrl ? (
+                  <img src={activeWs.logoUrl} alt={activeWs.name} className="w-full h-full object-contain" />
                 ) : (
-                  <span className="font-mono text-[11px] text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200">
-                    Select
-                  </span>
+                  <span className="font-bold text-sm text-[#635bff] dark:text-[#00f0ff]">{activeWs?.initial || 'B'}</span>
                 )}
-              </button>
-            );
-          })}
+              </div>
+              <div className="min-w-0">
+                <p className="font-headline font-semibold text-sm text-neutral-900 dark:text-white truncate">
+                  {activeWs?.name || 'My Business'}
+                </p>
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate font-mono">
+                  {activeWs?.email || activeWs?.website || 'Tap Edit Profile to set your details'}
+                </p>
+                {activeWs?.upi && (
+                  <p className="text-[10px] text-teal-600 dark:text-emerald-400 font-mono mt-0.5">
+                    UPI: {activeWs.upi}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#635bff]/10 dark:bg-[#00f0ff]/10 text-[#635bff] dark:text-[#00f0ff] font-mono text-[10px] font-bold">
+              <Check className="w-3.5 h-3.5" />
+              <span>Active</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 2. Privacy & Data Isolation Card */}
+      <div className="bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 rounded-2xl p-4 shadow-sm backdrop-blur-xl">
+        <div className="flex items-start gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <ShieldCheck className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="font-headline font-bold text-sm text-emerald-900 dark:text-emerald-200">
+              100% Private Offline Storage
+            </h3>
+            <p className="text-xs text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed mt-1">
+              Your invoices, client records, and business details are stored locally on your device only. No other visitor on the internet can ever see your data.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* 2. Theme Preference Card */}
+      {/* 3. Theme Preference Card */}
       <div className="bg-white/80 dark:bg-white/[0.04] border border-neutral-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm backdrop-blur-xl">
         <h3 className="font-headline font-bold text-base text-neutral-900 dark:text-white mb-3">
           Theme
         </h3>
 
         <div className="flex flex-col gap-3 text-xs">
-          {/* Dark Mode Row */}
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-neutral-100/70 dark:bg-black/30">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-[#635bff]/15 dark:bg-[#00f0ff]/15 text-[#635bff] dark:text-[#00f0ff] flex items-center justify-center">
@@ -184,37 +302,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* 2. Cloud Database Status */}
-      <div className="bg-white/80 dark:bg-white/[0.04] border border-neutral-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm backdrop-blur-xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-              isSupabaseConfigured
-                ? 'bg-teal-500/15 text-teal-600 dark:text-emerald-400'
-                : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-            }`}>
-              {isSupabaseConfigured ? <Cloud className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
-            </div>
-            <div>
-              <h3 className="font-headline font-bold text-sm text-neutral-900 dark:text-white">
-                Cloud Sync (Supabase)
-              </h3>
-              <p className="text-[11px] text-neutral-500 font-mono">
-                {isSupabaseConfigured ? 'Connected & syncing to Cloud' : 'Offline / Local storage'}
-              </p>
-            </div>
-          </div>
-          <span className={`font-mono text-[10px] px-2.5 py-0.5 rounded-full font-semibold border ${
-            isSupabaseConfigured
-              ? 'bg-teal-500/15 border-teal-500/30 text-teal-700 dark:text-emerald-400'
-              : 'bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300'
-          }`}>
-            {isSupabaseConfigured ? 'ONLINE' : 'LOCAL'}
-          </span>
-        </div>
-      </div>
-
-      {/* 3. Data & Backup Card */}
+      {/* 4. Data & Backup Card */}
       <div className="bg-white/80 dark:bg-white/[0.04] border border-neutral-200/80 dark:border-white/10 rounded-2xl p-4 shadow-sm backdrop-blur-xl">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -314,9 +402,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <button
           type="button"
           onClick={handleReset}
-          className="text-[11px] font-mono text-neutral-400/50 hover:text-neutral-500 dark:text-neutral-600 dark:hover:text-neutral-400 transition-colors cursor-pointer select-none"
+          className="text-[11px] font-mono text-neutral-400/50 hover:text-red-500 dark:text-neutral-600 dark:hover:text-red-400 transition-colors cursor-pointer select-none"
         >
-          reset
+          Reset All Invoices
         </button>
       </div>
     </div>

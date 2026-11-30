@@ -64,10 +64,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const pendingAmount = totalAmount - paidAmount;
 
   // Icon resolver
-  const renderWorkspaceIcon = (key: string, className = 'w-4 h-4') => {
-    if (key === 'zen') return <Laptop className={className} />;
-    if (key === 'pearlio-col') return <Store className={className} />;
-    if (key === 'pearlio') return <InfinityIcon className={className} />;
+  const renderWorkspaceIcon = (_key: string, className = 'w-4 h-4') => {
     return <Building className={className} />;
   };
 
