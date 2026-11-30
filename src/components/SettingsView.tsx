@@ -269,28 +269,70 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">UPI ID (for payments & QR)</label>
-                <input
-                  type="text"
-                  value={editForm.upi}
-                  onChange={e => setEditForm({ ...editForm, upi: e.target.value })}
-                  placeholder="e.g. yourname@upi"
-                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
-                />
+            <div>
+              <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">UPI ID (for payments & QR)</label>
+              <input
+                type="text"
+                value={editForm.upi}
+                onChange={e => setEditForm({ ...editForm, upi: e.target.value })}
+                placeholder="e.g. yourname@upi"
+                className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+              />
+            </div>
+
+            {/* GST Registration Choice */}
+            <div>
+              <label className="block text-neutral-700 dark:text-neutral-300 font-medium mb-1">
+                Does your company use GST? (Kya GST use hota hai?)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditForm({ ...editForm, hasGst: false, gstin: undefined })}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    !editForm.hasGst
+                      ? 'border-[#635bff] dark:border-[#00f0ff] bg-[#635bff]/10 dark:bg-[#00f0ff]/10 shadow-sm'
+                      : 'border-neutral-200 dark:border-white/10 bg-neutral-50/70 dark:bg-black/20 hover:bg-neutral-100'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs text-neutral-900 dark:text-white">No (Non-GST)</span>
+                    {!editForm.hasGst && <Check className="w-3.5 h-3.5 text-[#635bff] dark:text-[#00f0ff]" />}
+                  </div>
+                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">Freelancer / Small Biz</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEditForm({ ...editForm, hasGst: true })}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    editForm.hasGst
+                      ? 'border-[#635bff] dark:border-[#00f0ff] bg-[#635bff]/10 dark:bg-[#00f0ff]/10 shadow-sm'
+                      : 'border-neutral-200 dark:border-white/10 bg-neutral-50/70 dark:bg-black/20 hover:bg-neutral-100'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs text-neutral-900 dark:text-white">Yes, GST Registered</span>
+                    {editForm.hasGst && <Check className="w-3.5 h-3.5 text-[#635bff] dark:text-[#00f0ff]" />}
+                  </div>
+                  <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">Add GSTIN on bills</p>
+                </button>
               </div>
-              <div>
-                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">GSTIN (Optional)</label>
+            </div>
+
+            {editForm.hasGst && (
+              <div className="animate-fadeIn">
+                <label className="block text-neutral-600 dark:text-neutral-400 font-medium mb-1">GSTIN Number *</label>
                 <input
                   type="text"
                   value={editForm.gstin || ''}
-                  onChange={e => setEditForm({ ...editForm, gstin: e.target.value })}
+                  onChange={e => setEditForm({ ...editForm, gstin: e.target.value.toUpperCase() })}
                   placeholder="e.g. 07AAAAA0000A1Z5"
-                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                  maxLength={15}
+                  className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 font-mono uppercase text-neutral-900 dark:text-white outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
                 />
               </div>
-            </div>
+            )}
 
             <button
               type="submit"

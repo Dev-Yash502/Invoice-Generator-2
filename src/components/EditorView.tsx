@@ -13,11 +13,12 @@ import {
   CheckCircle2,
   Building2
 } from 'lucide-react';
-import { Invoice, LineItem, ClientPreset } from '../types';
+import { Invoice, LineItem, ClientPreset, Workspace } from '../types';
 import { FIXED_WORKSPACES, formatINR, getInvoiceAmountPaid, getInvoicePaymentStatus } from '../data/defaultData';
 
 interface EditorViewProps {
   activeWorkspaceKey: string;
+  workspace?: Workspace;
   invoice: Invoice;
   clients: ClientPreset[];
   onUpdateInvoice: (updated: Invoice) => void;
@@ -26,6 +27,7 @@ interface EditorViewProps {
 
 export const EditorView: React.FC<EditorViewProps> = ({
   activeWorkspaceKey,
+  workspace,
   invoice,
   clients,
   onUpdateInvoice,
@@ -39,12 +41,15 @@ export const EditorView: React.FC<EditorViewProps> = ({
     setAmountPaidInput(invoice.amountPaid ? String(invoice.amountPaid) : '');
   }, [invoice.id]);
 
-  const activeWs = FIXED_WORKSPACES[activeWorkspaceKey];
+  const activeWs = workspace || FIXED_WORKSPACES[activeWorkspaceKey];
   if (!activeWs) return null;
 
   // Calculations
   const subtotal = invoice.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
-  const grandTotal = Math.round(subtotal);
+  const hasGst = invoice.hasGst !== undefined ? invoice.hasGst : Boolean(activeWs.hasGst);
+  const gstRate = invoice.gstRate !== undefined ? invoice.gstRate : (hasGst ? 18 : 0);
+  const taxAmount = hasGst && gstRate > 0 ? Math.round((subtotal * gstRate) / 100) : 0;
+  const grandTotal = Math.round(subtotal + taxAmount);
   const amountPaid = getInvoiceAmountPaid(invoice, grandTotal);
   const remainingBalance = Math.max(0, grandTotal - amountPaid);
   const paymentError = amountPaid > grandTotal ? 'Advance payment cannot exceed the total amount.' : '';
@@ -419,6 +424,49 @@ export const EditorView: React.FC<EditorViewProps> = ({
             <span className="font-mono text-neutral-900 dark:text-white font-semibold">
               {formatINR(subtotal)}
             </span>
+          </div>
+
+          {/* GST Tax Controls */}
+          <div className="py-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-neutral-700 dark:text-neutral-300 font-medium">GST Tax ({hasGst ? `${gstRate}%` : 'Off'})</span>
+              <button
+                type="button"
+                onClick={() => onUpdateInvoice({ ...invoice, hasGst: !hasGst, gstRate: !hasGst ? (gstRate || 18) : 0 })}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                  hasGst
+                    ? 'bg-[#635bff] dark:bg-[#00f0ff] text-white dark:text-[#002022]'
+                    : 'bg-neutral-200 dark:bg-white/10 text-neutral-600 dark:text-neutral-400'
+                }`}
+              >
+                {hasGst ? 'GST Applied' : 'No GST'}
+              </button>
+            </div>
+
+            {hasGst && (
+              <div className="mt-2 p-2.5 rounded-xl bg-neutral-100/70 dark:bg-white/[0.04] border border-neutral-200/80 dark:border-white/10 flex flex-col gap-2 animate-fadeIn">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-neutral-500 dark:text-neutral-400 text-[11px]">GST Slab</span>
+                  <span className="font-mono font-semibold text-neutral-900 dark:text-white">+{formatINR(taxAmount)}</span>
+                </div>
+                <div className="grid grid-cols-5 gap-1">
+                  {[0, 5, 12, 18, 28].map(rate => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => onUpdateInvoice({ ...invoice, hasGst: true, gstRate: rate })}
+                      className={`py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
+                        gstRate === rate
+                          ? 'bg-[#635bff] dark:bg-[#00f0ff] text-white dark:text-[#002022] shadow-sm'
+                          : 'bg-white dark:bg-black/30 border border-neutral-200 dark:border-white/10 text-neutral-700 dark:text-neutral-300 hover:border-neutral-300'
+                      }`}
+                    >
+                      {rate}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="h-px w-full bg-neutral-200/70 dark:bg-white/10 my-1" />

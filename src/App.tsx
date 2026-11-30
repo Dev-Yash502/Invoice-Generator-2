@@ -374,6 +374,7 @@ export default function App() {
           {currentView === 'editor' && (
             <EditorView
               activeWorkspaceKey={activeWorkspaceKey}
+              workspace={activeWs}
               invoice={workingInvoice}
               clients={savedClients}
               onUpdateInvoice={setWorkingInvoice}

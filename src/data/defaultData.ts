@@ -9,6 +9,7 @@ export const DEFAULT_WORKSPACES: Record<string, Workspace> = {
     tagline: 'Professional Services & Invoicing',
     agencyType: 'Business / Freelance Agency',
     website: 'https://example.com',
+    hasGst: false,
     email: 'contact@example.com',
     upi: 'business@upi',
     icon: 'briefcase',
@@ -26,8 +27,20 @@ export function formatINRWithDecimals(val: number): string {
   return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function getInvoiceTotal(invoice: { items: { qty: number; rate: number }[] }): number {
+export function getInvoiceSubtotal(invoice: { items: { qty: number; rate: number }[] }): number {
   return Math.round(invoice.items.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.rate) || 0), 0));
+}
+
+export function getInvoiceTax(invoice: { items: { qty: number; rate: number }[]; hasGst?: boolean; gstRate?: number }): number {
+  if (!invoice.hasGst || !invoice.gstRate) return 0;
+  const sub = getInvoiceSubtotal(invoice);
+  return Math.round((sub * invoice.gstRate) / 100);
+}
+
+export function getInvoiceTotal(invoice: { items: { qty: number; rate: number }[]; hasGst?: boolean; gstRate?: number }): number {
+  const sub = getInvoiceSubtotal(invoice);
+  const tax = getInvoiceTax(invoice);
+  return sub + tax;
 }
 
 export function getInvoiceAmountPaid(invoice: { status?: string; amountPaid?: number }, total: number): number {

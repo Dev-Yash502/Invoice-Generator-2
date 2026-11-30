@@ -21,6 +21,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({
   const [email, setEmail] = useState(initialWorkspace.email === 'contact@example.com' ? '' : initialWorkspace.email);
   const [website, setWebsite] = useState(initialWorkspace.website === 'https://example.com' ? '' : initialWorkspace.website);
   const [upi, setUpi] = useState(initialWorkspace.upi === 'business@upi' ? '' : initialWorkspace.upi);
+  const [hasGst, setHasGst] = useState(Boolean(initialWorkspace.hasGst || initialWorkspace.gstin));
   const [gstin, setGstin] = useState(initialWorkspace.gstin || '');
   const [logoUrl, setLogoUrl] = useState(initialWorkspace.logoUrl || '');
   const [error, setError] = useState('');
@@ -97,7 +98,8 @@ export const SetupModal: React.FC<SetupModalProps> = ({
       email: email.trim(),
       website: website.trim(),
       upi: upi.trim(),
-      gstin: gstin.trim(),
+      hasGst: hasGst,
+      gstin: hasGst ? gstin.trim() : undefined,
       logoUrl: logoUrl.trim() || undefined,
     };
 
@@ -268,33 +270,80 @@ export const SetupModal: React.FC<SetupModalProps> = ({
             </div>
           </div>
 
-          {/* UPI ID & GSTIN */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="block text-neutral-700 dark:text-neutral-300 font-medium mb-1">
-                UPI ID (for payments & QR)
-              </label>
-              <input
-                type="text"
-                value={upi}
-                onChange={e => setUpi(e.target.value)}
-                placeholder="yourname@upi"
-                className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
-              />
+          {/* UPI ID */}
+          <div>
+            <label className="block text-neutral-700 dark:text-neutral-300 font-medium mb-1">
+              UPI ID (for payments & QR code)
+            </label>
+            <input
+              type="text"
+              value={upi}
+              onChange={e => setUpi(e.target.value)}
+              placeholder="e.g. yourname@upi"
+              className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+            />
+          </div>
+
+          {/* Does your company use GST? Option */}
+          <div className="pt-1">
+            <label className="block text-neutral-800 dark:text-neutral-200 font-semibold mb-1.5 text-xs">
+              Does your company use GST? (Kya GST use hota hai?)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setHasGst(false)}
+                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  !hasGst
+                    ? 'border-[#635bff] dark:border-[#00f0ff] bg-[#635bff]/10 dark:bg-[#00f0ff]/10 shadow-sm'
+                    : 'border-neutral-200 dark:border-white/10 bg-neutral-50/70 dark:bg-black/20 hover:bg-neutral-100'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-xs text-neutral-900 dark:text-white">No (Non-GST)</span>
+                  {!hasGst && <Check className="w-4 h-4 text-[#635bff] dark:text-[#00f0ff]" />}
+                </div>
+                <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                  Freelancers / Small Business
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setHasGst(true)}
+                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  hasGst
+                    ? 'border-[#635bff] dark:border-[#00f0ff] bg-[#635bff]/10 dark:bg-[#00f0ff]/10 shadow-sm'
+                    : 'border-neutral-200 dark:border-white/10 bg-neutral-50/70 dark:bg-black/20 hover:bg-neutral-100'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-xs text-neutral-900 dark:text-white">Yes, GST Registered</span>
+                  {hasGst && <Check className="w-4 h-4 text-[#635bff] dark:text-[#00f0ff]" />}
+                </div>
+                <p className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                  Calculate GST on invoices
+                </p>
+              </button>
             </div>
-            <div>
+          </div>
+
+          {/* Conditional GSTIN Field */}
+          {hasGst && (
+            <div className="animate-fadeIn">
               <label className="block text-neutral-700 dark:text-neutral-300 font-medium mb-1">
-                GSTIN (Optional)
+                GSTIN Number <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 value={gstin}
-                onChange={e => setGstin(e.target.value)}
-                placeholder="07AAAAA0000A1Z5"
-                className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
+                onChange={e => setGstin(e.target.value.toUpperCase())}
+                placeholder="e.g. 07AAAAA0000A1Z5"
+                maxLength={15}
+                className="w-full bg-neutral-50 dark:bg-black/30 border border-neutral-300 dark:border-white/15 rounded-xl px-3 py-2 font-mono uppercase text-neutral-900 dark:text-white placeholder:text-neutral-400 outline-none focus:border-[#635bff] dark:focus:border-[#00f0ff]"
               />
             </div>
-          </div>
+          )}
 
           {/* Submit Button */}
           <button

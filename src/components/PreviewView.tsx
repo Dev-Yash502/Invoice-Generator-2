@@ -46,7 +46,10 @@ export const PreviewView: React.FC<PreviewViewProps> = ({
 
   // Financial calculations
   const subtotal = invoice.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
-  const grandTotal = Math.round(subtotal);
+  const hasGst = invoice.hasGst !== undefined ? invoice.hasGst : Boolean(workspace.hasGst);
+  const gstRate = invoice.gstRate !== undefined ? invoice.gstRate : (hasGst ? 18 : 0);
+  const taxAmount = hasGst && gstRate > 0 ? Math.round((subtotal * gstRate) / 100) : 0;
+  const grandTotal = Math.round(subtotal + taxAmount);
   const amountPaid = getInvoiceAmountPaid(invoice, grandTotal);
   const remainingBalance = Math.max(0, grandTotal - amountPaid);
   const paymentStatus = getInvoicePaymentStatus(amountPaid, grandTotal);
@@ -146,6 +149,11 @@ export const PreviewView: React.FC<PreviewViewProps> = ({
               <span className="text-sm text-slate-500 mt-0.5">
                 {workspace.website && <>{workspace.website} · </>}{workspace.email}
               </span>
+              {hasGst && workspace.gstin && (
+                <span className="text-xs font-mono font-bold text-blue-700 mt-0.5">
+                  GSTIN: {workspace.gstin}
+                </span>
+              )}
             </div>
           </div>
 
@@ -226,6 +234,20 @@ export const PreviewView: React.FC<PreviewViewProps> = ({
 
         {/* ── FINANCIAL SUMMARY ── */}
         <div className="mb-6 flex flex-col rounded-xl overflow-hidden border border-slate-200" style={{ margin: '0 2rem 1.5rem 2rem' }}>
+          {/* Subtotal & GST rows if GST is applied */}
+          {hasGst && taxAmount > 0 && (
+            <>
+              <div className="flex items-center justify-between px-6 py-3 border-b border-slate-100 bg-white">
+                <span className="text-slate-600 text-sm">Subtotal:</span>
+                <span className="font-semibold text-slate-800 text-sm">{formatINR(subtotal)}</span>
+              </div>
+              <div className="flex items-center justify-between px-6 py-3 border-b border-slate-100 bg-white">
+                <span className="text-slate-600 text-sm">GST ({gstRate}%):</span>
+                <span className="font-semibold text-slate-800 text-sm">+{formatINR(taxAmount)}</span>
+              </div>
+            </>
+          )}
+
           {/* Total row */}
           <div className="flex items-center justify-between bg-blue-50 border-b border-slate-200 px-6 py-4">
             <span className="font-bold text-lg text-slate-900">Total:</span>

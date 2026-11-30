@@ -20,6 +20,8 @@ export interface Invoice {
   amountPaid?: number;
   workspaceKey: string;
   currency?: string;
+  hasGst?: boolean;
+  gstRate?: number;
 }
 
 export interface Workspace {
@@ -29,6 +31,7 @@ export interface Workspace {
   tagline: string;
   agencyType: string; // e.g. "100% Online / Remote Agency"
   website: string;
+  hasGst?: boolean;
   gstin?: string;
   email: string;
   upi: string;
