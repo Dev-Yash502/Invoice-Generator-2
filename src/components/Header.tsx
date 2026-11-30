@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, Moon, Sun, ReceiptText, Building2, User } from 'lucide-react';
 import { Workspace } from '../types';
 
@@ -47,11 +48,15 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#635bff] to-[#8b5cf6] dark:from-[#571bc1] dark:to-[#00f0ff] p-0.5 shadow-md shadow-[#635bff]/20 dark:shadow-[0_0_12px_rgba(0,240,255,0.4)]">
+            <Link
+              to="/"
+              aria-label="Back to website"
+              className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#635bff] to-[#8b5cf6] dark:from-[#571bc1] dark:to-[#00f0ff] p-0.5 shadow-md shadow-[#635bff]/20 dark:shadow-[0_0_12px_rgba(0,240,255,0.4)]"
+            >
               <div className="w-full h-full bg-white dark:bg-[#0a0e18] rounded-[10px] flex items-center justify-center">
                 <ReceiptText className="w-4 h-4 text-[#635bff] dark:text-[#00f0ff]" />
               </div>
-            </div>
+            </Link>
             <div className="flex items-center gap-2">
               <span className="font-headline font-bold text-[17px] tracking-tight text-neutral-900 dark:text-white">
                 {title}

@@ -1,6 +1,12 @@
-import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
+import { createRoot } from 'react-dom/client';
+import { AppRouter } from './Router.tsx';
 import './index.css';
+
+const savedTheme = localStorage.getItem('qb_theme');
+const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+  document.documentElement.classList.add('dark');
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -10,4 +16,4 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<AppRouter />);

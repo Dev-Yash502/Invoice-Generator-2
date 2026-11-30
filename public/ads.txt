@@ -1,0 +1,2 @@
+# Replace this file on deploy: set VITE_ADSENSE_CLIENT=ca-pub-xxxxxxxxxxxxxxxx and rebuild.
+# Live ads.txt is generated during `npm run build`.

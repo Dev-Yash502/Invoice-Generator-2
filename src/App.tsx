@@ -3,17 +3,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Workspace, Invoice, ClientPreset } from './types';
 import { FIXED_WORKSPACES, getInvoiceAmountPaid, getInvoicePaymentStatus, getInvoiceTotal, downloadInvoicesBackup } from './data/defaultData';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
 import { DashboardView } from './components/DashboardView';
-import { EditorView } from './components/EditorView';
-import { PreviewView } from './components/PreviewView';
-import { SettingsView } from './components/SettingsView';
-import { ReceiptModal } from './components/ReceiptModal';
 import { Toast } from './components/Toast';
+import { Seo } from './site/Seo';
+
+// Lazy-loaded views — only downloaded when user navigates to them
+const EditorView   = lazy(() => import('./components/EditorView').then(m => ({ default: m.EditorView })));
+const PreviewView  = lazy(() => import('./components/PreviewView').then(m => ({ default: m.PreviewView })));
+const SettingsView = lazy(() => import('./components/SettingsView').then(m => ({ default: m.SettingsView })));
+const ReceiptModal = lazy(() => import('./components/ReceiptModal').then(m => ({ default: m.ReceiptModal })));
+
+// Minimal spinner shown while a lazy chunk loads
+const ViewLoader = () => (
+  <div className="flex items-center justify-center flex-1 min-h-[60vh]">
+    <div className="w-8 h-8 rounded-full border-[3px] border-[#635bff]/30 border-t-[#635bff] dark:border-[#00f0ff]/30 dark:border-t-[#00f0ff] animate-spin" />
+  </div>
+);
 import { isSupabaseConfigured, fetchInvoices, upsertInvoice, updateInvoicePayment } from './lib/supabase';
 
 export default function App() {
@@ -267,6 +277,11 @@ export default function App() {
 
   return (
     <div className="bg-[#f4f6ff] text-[#181c20] dark:bg-[#0a0e18] dark:text-[#dfe2f1] font-sans antialiased min-h-screen flex flex-col transition-colors duration-300">
+      <Seo
+        title="Create Invoice Online Free"
+        description="Create a professional GST invoice online. Add items, UPI QR, and download a PDF. Free invoice generator. No signup."
+        path="/app"
+      />
       {/* Toast Notification */}
       <Toast message={toastMessage} />
 
@@ -286,7 +301,7 @@ export default function App() {
         <div className="fixed top-20 -left-12 w-52 h-52 bg-[#635bff]/10 dark:bg-[#00f0ff]/15 rounded-full blur-3xl pointer-events-none -z-10" />
         <div className="fixed top-96 -right-12 w-60 h-60 bg-teal-400/10 dark:bg-[#571bc1]/25 rounded-full blur-3xl pointer-events-none -z-10" />
 
-        {/* View Routing */}
+        {/* View Routing — lazy views wrapped in Suspense */}
         {currentView === 'dashboard' && (
           <DashboardView
             workspaces={workspaces}
@@ -300,48 +315,52 @@ export default function App() {
           />
         )}
 
-        {currentView === 'editor' && (
-          <EditorView
-            activeWorkspaceKey={activeWorkspaceKey}
-            invoice={workingInvoice}
-            clients={savedClients}
-            onUpdateInvoice={setWorkingInvoice}
-            onPreview={handleCompileAndPreview}
-          />
-        )}
+        <Suspense fallback={<ViewLoader />}>
+          {currentView === 'editor' && (
+            <EditorView
+              activeWorkspaceKey={activeWorkspaceKey}
+              invoice={workingInvoice}
+              clients={savedClients}
+              onUpdateInvoice={setWorkingInvoice}
+              onPreview={handleCompileAndPreview}
+            />
+          )}
 
-        {currentView === 'preview' && activeWs && (
-          <PreviewView
-            workspace={activeWs!}
-            invoice={workingInvoice}
-            onEdit={() => navigateTo('editor')}
-            onShowReceipt={handleOpenReceipt}
-            onShowToast={showToast}
-          />
-        )}
+          {currentView === 'preview' && activeWs && (
+            <PreviewView
+              workspace={activeWs!}
+              invoice={workingInvoice}
+              onEdit={() => navigateTo('editor')}
+              onShowReceipt={handleOpenReceipt}
+              onShowToast={showToast}
+            />
+          )}
 
-        {currentView === 'settings' && (
-          <SettingsView
-            isDark={isDark}
-            onToggleTheme={toggleTheme}
-            invoices={invoices}
-            onRestoreInvoices={handleRestoreInvoices}
-            onClearAllInvoices={handleClearAllInvoices}
-            onShowToast={showToast}
-            workspaces={workspaces}
-            activeWorkspaceKey={activeWorkspaceKey}
-            onSelectWorkspace={setActiveWorkspaceKey}
-          />
-        )}
+          {currentView === 'settings' && (
+            <SettingsView
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+              invoices={invoices}
+              onRestoreInvoices={handleRestoreInvoices}
+              onClearAllInvoices={handleClearAllInvoices}
+              onShowToast={showToast}
+              workspaces={workspaces}
+              activeWorkspaceKey={activeWorkspaceKey}
+              onSelectWorkspace={setActiveWorkspaceKey}
+            />
+          )}
+        </Suspense>
       </main>
 
-      {/* Payment Clearance Slip (Receipt Modal) */}
-      {activeWs && <ReceiptModal
-        isOpen={isReceiptOpen}
-        onClose={() => setIsReceiptOpen(false)}
-        invoice={workingInvoice}
-        workspace={activeWs}
-      />}
+      {/* Payment Clearance Slip (Receipt Modal) — lazy loaded */}
+      <Suspense fallback={null}>
+        {activeWs && <ReceiptModal
+          isOpen={isReceiptOpen}
+          onClose={() => setIsReceiptOpen(false)}
+          invoice={workingInvoice}
+          workspace={activeWs}
+        />}
+      </Suspense>
 
 
       {/* Fixed Bottom Tab Navigation */}

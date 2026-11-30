@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f4f6ff"/>
+  <rect x="72" y="72" width="1056" height="486" rx="32" fill="#ffffff" stroke="#e4e7f4"/>
+  <rect x="72" y="72" width="16" height="486" rx="8" fill="#635bff"/>
+  <text x="120" y="180" font-family="Arial, sans-serif" font-size="28" fill="#493ee5" font-weight="700">QUICKBILL</text>
+  <text x="120" y="270" font-family="Arial, sans-serif" font-size="56" fill="#181c20" font-weight="800">Free invoice generator online</text>
+  <text x="120" y="340" font-family="Arial, sans-serif" font-size="28" fill="#4b5563">GST invoices · UPI QR · PDF download · No signup</text>
+  <rect x="120" y="400" width="280" height="64" rx="16" fill="#635bff"/>
+  <text x="260" y="442" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#ffffff" font-weight="700">Create invoice</text>
+</svg>

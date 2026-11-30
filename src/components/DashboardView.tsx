@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { Workspace, Invoice } from '../types';
 import { formatINR, getInvoiceAmountPaid, getInvoicePaymentStatus, getInvoiceTotal } from '../data/defaultData';
+import { AdSlot } from '../site/AdSlot';
+import { ADSENSE_SLOT_APP } from '../site/config';
 
 interface DashboardViewProps {
   workspaces: Record<string, Workspace>;
@@ -301,6 +303,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
       </div>
+      <AdSlot slot={ADSENSE_SLOT_APP} className="mt-6" />
     </div>
   );
 };
